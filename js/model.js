@@ -3,8 +3,9 @@
 // A harmless no-op returns the very same book object so callers can detect it.
 
 export const SLOTS_PER_STRIP = 5;
-export const MIN_STRIPS = 1;
-export const MAX_STRIPS = 8;
+// Two to four strips, like the analogue boards; card sizes follow automatically.
+export const MIN_STRIPS = 2;
+export const MAX_STRIPS = 4;
 export const MAX_PAGES = 10;
 export const SENTENCE_MAX = 8;
 // Colours of new books: yellow board and blue sentence bar (the analogue PECS folder is orange and violet).

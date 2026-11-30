@@ -13,3 +13,11 @@ export function makeChallenge(rand = Math.random) {
   const b = pick(rand, 2, 6);
   return { question: `${a} × ${b} = ?`, answer: a * b };
 }
+
+// On-screen number pad for the answer (the iPad keyboard does not always appear).
+const MAX_DIGITS = 3;
+export function padPress(value, key) {
+  if (key === "⌫") return value.slice(0, -1);
+  if (/^[0-9]$/.test(key) && value.length < MAX_DIGITS) return value + key;
+  return value;
+}

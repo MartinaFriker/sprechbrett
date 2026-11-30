@@ -24,3 +24,13 @@ test("random challenges stay small and well formed", () => {
     assert.ok(Number.isInteger(answer) && answer >= 4 && answer <= 36, question);
   }
 });
+
+import { padPress } from "../js/gate.js";
+
+test("number pad: digits append, ⌫ deletes, at most 3 digits", () => {
+  assert.equal(padPress("", "1"), "1");
+  assert.equal(padPress("1", "2"), "12");
+  assert.equal(padPress("12", "⌫"), "1");
+  assert.equal(padPress("", "⌫"), "");
+  assert.equal(padPress("123", "4"), "123");
+});

@@ -360,7 +360,12 @@ body.black-strips { --strip: #1E1E1E; }
 .btn.round { width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 26px; }
 
 .gate-question { font-size: 40px; font-weight: 800; text-align: center; margin: 10px 0; }
-.gate-input { font-size: 32px !important; text-align: center; max-width: 200px; display: block; margin: 0 auto; }
+.gate-input {
+  font-size: 36px; font-weight: 800; text-align: center; width: 200px; margin: 0 auto 14px;
+  padding: 8px; border: 2px solid #bbb; border-radius: 10px; min-height: 1.6em;
+}
+.gate-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 10px; justify-content: center; }
+.pad-key { height: 60px; font-size: 26px; padding: 0; }
 
 .search-form { display: flex; gap: 8px; }
 .search-status { min-height: 1.4em; margin: 8px 0; color: #555; font-weight: 600; }

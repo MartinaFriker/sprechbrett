@@ -5,12 +5,12 @@ import {
   returnAll, addCard, updateCard, deleteCard, addPage, renamePage, movePage, deletePage,
   setStripCount, setBackground, setBarColor, barColor, setStripColor, stripColor, voiceSettings, setVoice, markBackedUp, backupOverdue, allPictoIds, allMediaIds, ownPictureId, isOwnPicture, recordingId,
 } from "./model.js";
-import { makeChallenge } from "./gate.js";
+import { makeChallenge, padPress } from "./gate.js";
 import { searchPictograms, fetchPictogram, imageUrl } from "./arasaac.js";
 import { serializeBackup, parseBackup, collectImages, restoreImageKey } from "./backup.js";
 import { putImage, putImageDataUrl, hasImage, getImageUrl, getImageDataUrl, getBlob } from "./store.js";
 import { stopSpeaking, speakSequence, listVoices, onVoicesChanged, forgetRecording } from "./speech.js";
-import { pictoImg } from "./board.js";
+import { pictoImg, fitWords } from "./board.js";
 import { openCropper } from "./cropper.js";
 
 export const ATTRIBUTION = "Piktogramme: Sergio Palao, ARASAAC (arasaac.org), Lizenz CC BY-NC-SA 4.0";
@@ -157,29 +157,42 @@ function searchPanel(onPick) {
 export function openGate(onSuccess) {
   const m = modal("Für Erwachsene");
   let challenge = makeChallenge();
+  let value = "";
   const q = el("p", "gate-question", challenge.question);
-  const input = el("input", "gate-input");
-  input.type = "text";
-  input.inputMode = "numeric";
-  input.pattern = "[0-9]*";
-  input.autocomplete = "off";
+  // The answer is typed on our own number pad: the iPad keyboard does not always appear.
+  const shown = el("div", "gate-input");
+  shown.setAttribute("aria-live", "polite");
   const msg = el("p", "dlg-msg");
-  m.body.append(q, input, msg);
+  const show = () => { shown.textContent = value || "\u00a0"; };
   const check = () => {
-    if (Number(input.value.trim()) === challenge.answer && input.value.trim() !== "") {
+    if (value !== "" && Number(value) === challenge.answer) {
       m.close();
       onSuccess();
     } else {
       challenge = makeChallenge();
       q.textContent = challenge.question;
-      input.value = "";
+      value = "";
+      show();
       msg.textContent = "Leider falsch.";
-      input.focus();
     }
   };
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
-  m.actions.append(button("Abbrechen", "btn", m.close), button("OK", "btn primary", check));
-  input.focus();
+  const press = (key) => { value = padPress(value, key); msg.textContent = ""; show(); };
+  const pad = el("div", "gate-pad");
+  for (const key of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"]) {
+    const b = button(key, "btn pad-key", () => press(key));
+    if (key === "⌫") b.setAttribute("aria-label", "Löschen");
+    pad.append(b);
+  }
+  pad.append(button("OK", "btn primary pad-key", check));
+  // A hardware keyboard (Mac, iPad keyboard) works too.
+  m.dlg.addEventListener("keydown", (e) => {
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === "Backspace") press("⌫");
+    else if (e.key === "Enter") { e.preventDefault(); check(); }
+  });
+  show();
+  m.body.append(q, shown, pad, msg);
+  m.actions.append(button("Abbrechen", "btn", m.close));
 }
 
 // ---------- Card dialog ----------
@@ -312,7 +325,7 @@ export function openCardDialog(api, { pageId, strip, slot, cardId }) {
   wordInput.value = existing?.word ?? "";
   const showPreview = () => {
     pic.replaceChildren(pictoId == null ? el("span", "no-pic", "kein Bild") : pictoImg(pictoId));
-    word.textContent = wordInput.value;
+    word.textContent = wordInput.value; fitWords(preview);
   };
   // Pictures from the search are not stored yet: show them from the network.
   const showRemote = (id) => {
@@ -320,7 +333,7 @@ export function openCardDialog(api, { pageId, strip, slot, cardId }) {
     img.src = imageUrl(id);
     pic.replaceChildren(img);
   };
-  wordInput.addEventListener("input", () => { word.textContent = wordInput.value; });
+  wordInput.addEventListener("input", () => { word.textContent = wordInput.value; fitWords(preview); });
 
   const search = searchPanel((r) => {
     pictoId = r.id;
@@ -330,7 +343,7 @@ export function openCardDialog(api, { pageId, strip, slot, cardId }) {
       wordInput.value = r.keyword;
       searchWord = r.keyword;
     }
-    word.textContent = wordInput.value;
+    word.textContent = wordInput.value; fitWords(preview);
   });
   const ownPic = ownPictureButton((blob) => {
     ownBlob = blob;
@@ -340,7 +353,7 @@ export function openCardDialog(api, { pageId, strip, slot, cardId }) {
     // A word from the pictogram search does not describe the own photo.
     if (searchWord !== null && wordInput.value === searchWord) wordInput.value = "";
     searchWord = null;
-    word.textContent = wordInput.value;
+    word.textContent = wordInput.value; fitWords(preview);
     msg.textContent = "";
     wordInput.focus();
   }, (text) => { msg.textContent = text; });
@@ -355,6 +368,7 @@ export function openCardDialog(api, { pageId, strip, slot, cardId }) {
   layout.append(search.wrap, side);
   const msg = el("p", "dlg-msg");
   m.body.append(layout, msg);
+  fitWords(preview);
   showPreview();
 
   const save = async () => {
@@ -581,7 +595,8 @@ export function openSettings(api) {
   const step = (delta) => () => {
     msg.textContent = "";
     const n = api.getState().book.settings.stripCount + delta;
-    if (n < MIN_STRIPS || n > MAX_STRIPS) return;
+    // Old books may have more than MAX_STRIPS strips: stepping down must still work.
+    if (n < MIN_STRIPS || (delta > 0 && n > MAX_STRIPS)) return;
     try {
       api.update(setStripCount(api.getState().book, n));
     } catch (e) {

@@ -5,6 +5,7 @@ import {
   takeToSentence, moveInSentence, returnCard, returnAll, moveCard, ModelError, stripColor, barColor, voiceSettings,
 } from "./model.js";
 import { classifyGesture } from "./gesture.js";
+import { fitFontSize } from "./layout.js";
 import { playSentence, stopSpeaking } from "./speech.js";
 import { cachedImageUrl, getImageUrl, getBlob } from "./store.js";
 import { ICON_SPEAK, ICON_RETURN_ALL, ICON_GEAR, ICON_PLUS } from "./icons.js";
@@ -116,6 +117,19 @@ function renderToolbar(state) {
   root.replaceChildren(...items);
 }
 
+// Shrink each card's word until it fits on one line (long words like "Rutschbahn").
+export function fitWords(root = document) {
+  for (const w of root.querySelectorAll(".card .word")) {
+    w.style.fontSize = "";
+    const min = parseFloat(getComputedStyle(w).fontSize) * 0.4;
+    // Text width is not exactly proportional to the font size: measure again up to three times.
+    for (let i = 0; i < 3 && w.scrollWidth > w.clientWidth; i++) {
+      const base = parseFloat(getComputedStyle(w).fontSize);
+      w.style.fontSize = Math.max(min, fitFontSize({ base, available: w.clientWidth, needed: w.scrollWidth })) + "px";
+    }
+  }
+}
+
 export function renderBoard(state) {
   document.documentElement.style.setProperty("--board-bg", state.book.settings.background);
   document.documentElement.style.setProperty("--bar", barColor(state.book));
@@ -127,6 +141,7 @@ export function renderBoard(state) {
   renderSentence(state);
   if (!$("btn-speak").firstChild) $("btn-speak").innerHTML = ICON_SPEAK;
   if (!$("btn-return-all").firstChild) $("btn-return-all").innerHTML = ICON_RETURN_ALL;
+  fitWords();
 }
 
 // ---------- Interaction: tap and drag ----------

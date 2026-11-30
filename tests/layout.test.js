@@ -44,3 +44,12 @@ test("sentence bar: 8 cards plus two equal round buttons fit the width", () => {
     assert.ok(bar <= width, `width ${width}: ${bar}`);
   }
 });
+
+import { fitFontSize } from "../js/layout.js";
+
+test("word font: full size when the word fits, smaller when it is too long", () => {
+  assert.equal(fitFontSize({ base: 20, available: 100, needed: 80 }), 20);
+  assert.equal(fitFontSize({ base: 20, available: 100, needed: 200 }), 9.5);
+  // Never below 40% of the base size; the ellipsis covers the rest.
+  assert.equal(fitFontSize({ base: 20, available: 100, needed: 1000 }), 8);
+});

@@ -153,8 +153,8 @@ test("setStripCount refuses to drop a strip with cards, clamps range", () => {
     message: "Streifen 4 ist nicht leer. Bitte zuerst die Karten dort löschen oder verschieben.",
   });
   assert.equal(setStripCount(book, 2).settings.stripCount, 2);
-  assert.equal(setStripCount(book, 0).settings.stripCount, 1);
-  assert.equal(setStripCount(book, 99).settings.stripCount, 8);
+  assert.equal(setStripCount(book, 0).settings.stripCount, 2);
+  assert.equal(setStripCount(book, 99).settings.stripCount, 4);
 });
 
 test("setBackground changes the colour", () => {
@@ -259,4 +259,10 @@ test("the sentence bar is blue unless another colour is chosen", () => {
   const violet = setBarColor(book, "#6B2C91");
   assert.equal(barColor(violet), "#6B2C91");
   assert.equal(barColor(book), DEFAULT_BAR);
+});
+
+test("an old book with 6 strips steps down to 4 at once when the extra strips are empty", () => {
+  const old = createBook();
+  old.settings.stripCount = 6;
+  assert.equal(setStripCount(old, 5).settings.stripCount, 4);
 });

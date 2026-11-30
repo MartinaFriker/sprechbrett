@@ -18,3 +18,10 @@ export function cardSizes({ width, height, strips, toolbar = 0, gap = 8, barPad 
   const scard = Math.floor(Math.min(card, (width - fixed) / (SENTENCE_MAX + 2)));
   return { card, cardW, scard };
 }
+
+// Font size that fits a word on one line: the base size when it fits, otherwise
+// scaled down with a small margin, but never below 40% of the base.
+export function fitFontSize({ base, available, needed }) {
+  if (needed <= available) return base;
+  return Math.max(base * 0.4, Math.floor((base * available / needed) * 0.95 * 10) / 10);
+}
