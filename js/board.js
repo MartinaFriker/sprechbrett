@@ -207,7 +207,8 @@ function startFloating(d, x, y) {
   f.classList.add("floating");
   f.style.width = r.width + "px";
   f.style.height = r.height + "px";
-  f.style.setProperty("--size", r.width + "px");
+  // Pictures and words scale with the card height (board cards are wider than high).
+  f.style.setProperty("--size", r.height + "px");
   document.body.append(f);
   d.floatEl = f;
   d.srcEl.classList.add("ghost");

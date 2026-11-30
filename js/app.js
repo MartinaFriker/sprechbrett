@@ -59,9 +59,10 @@ function layout() {
   const width = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const height = app.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const toolbar = state.mode === "parent" ? TOOLBAR_H : 0;
-  const { card, scard } = cardSizes({ width, height, strips: state.book.settings.stripCount, toolbar });
+  const { card, cardW, scard } = cardSizes({ width, height, strips: state.book.settings.stripCount, toolbar });
   const root = document.documentElement.style;
   root.setProperty("--card", card + "px");
+  root.setProperty("--card-w", cardW + "px");
   root.setProperty("--scard", scard + "px");
   root.setProperty("--toolbar-h", toolbar + "px");
 }

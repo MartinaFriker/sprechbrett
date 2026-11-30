@@ -8,7 +8,12 @@ const used = ({ card, scard }, toolbar = 0) =>
   toolbar + 2 * GAP + 5 * card + 6 * GAP + scard + 2 * GAP + 2 * BAR_PAD;
 
 test("iPad landscape 1180x820 with 4 strips", () => {
-  assert.deepEqual(cardSizes({ width: 1180, height: 820, strips: 4 }), { card: 119, scard: 99 });
+  assert.deepEqual(cardSizes({ width: 1180, height: 820, strips: 4 }), { card: 119, cardW: 166, scard: 99 });
+});
+
+test("board cards are 1.4 times as wide as high when there is room", () => {
+  const s = cardSizes({ width: 1112, height: 810, strips: 4 });
+  assert.equal(s.cardW, Math.floor(s.card * 1.4));
 });
 
 test("everything fits vertically, also with safe-area insets and the parent toolbar", () => {
@@ -24,9 +29,12 @@ test("less height (safe-area insets) gives smaller cards", () => {
   assert.ok(cardSizes({ width: 1180, height: 776, strips: 4 }).card < cardSizes({ width: 1180, height: 820, strips: 4 }).card);
 });
 
-test("8 strips are limited by width", () => {
-  const s = cardSizes({ width: 1024, height: 768, strips: 8 });
-  assert.ok(8 * (s.card + 3 * GAP) + 132 + 6 * GAP <= 1024);
+test("8 strips are limited by width, also with wide cards", () => {
+  for (const width of [1024, 1112, 1180, 1366]) {
+    const s = cardSizes({ width, height: 768, strips: 8 });
+    assert.ok(8 * (s.cardW + 3 * GAP) + 132 + 6 * GAP <= width, `width ${width}`);
+    assert.ok(s.cardW >= s.card, "cards are never narrower than high");
+  }
 });
 
 test("sentence bar: 8 cards plus two equal round buttons fit the width", () => {
