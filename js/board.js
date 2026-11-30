@@ -1,7 +1,7 @@
 // Kid mode: renders the board (strips, tabs) and the sentence strip.
 
 import {
-  SLOTS_PER_STRIP, MAX_PAGES, cardAt, isOnBoard,
+  slotsPerStrip, MAX_PAGES, cardAt, isOnBoard,
   takeToSentence, moveInSentence, returnCard, returnAll, moveCard, ModelError, stripColor, barColor, voiceSettings,
 } from "./model.js";
 import { classifyGesture } from "./gesture.js";
@@ -45,7 +45,7 @@ function renderStrips(state) {
   root.replaceChildren();
   for (let s = 0; s < book.settings.stripCount; s++) {
     const strip = el("div", "strip", { "data-strip": s });
-    for (let i = 0; i < SLOTS_PER_STRIP; i++) {
+    for (let i = 0; i < slotsPerStrip(book); i++) {
       const slot = el("div", "slot", { "data-strip": s, "data-slot": i });
       const card = cardAt(book, pageId, s, i);
       if (card && isOnBoard(book, card.id)) {
@@ -122,10 +122,18 @@ export function fitWords(root = document) {
   for (const w of root.querySelectorAll(".card .word")) {
     w.style.fontSize = "";
     const min = parseFloat(getComputedStyle(w).fontSize) * 0.4;
+    // Exact text width (scrollWidth is rounded and misses overflows below one pixel).
+    const range = document.createRange();
+    range.selectNodeContents(w);
+    const needed = () => range.getBoundingClientRect().width;
+    // Room for the word: the card's inner width (the word box itself shrinks to its text).
+    const card = w.parentElement;
+    const cs = getComputedStyle(card);
+    const available = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     // Text width is not exactly proportional to the font size: measure again up to three times.
-    for (let i = 0; i < 3 && w.scrollWidth > w.clientWidth; i++) {
+    for (let i = 0; i < 3 && needed() > available; i++) {
       const base = parseFloat(getComputedStyle(w).fontSize);
-      w.style.fontSize = Math.max(min, fitFontSize({ base, available: w.clientWidth, needed: w.scrollWidth })) + "px";
+      w.style.fontSize = Math.max(min, fitFontSize({ base, available, needed: needed() })) + "px";
     }
   }
 }

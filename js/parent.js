@@ -3,7 +3,7 @@
 import {
   MAX_PAGES, MIN_STRIPS, MAX_STRIPS, ModelError,
   returnAll, addCard, updateCard, deleteCard, addPage, renamePage, movePage, deletePage,
-  setStripCount, setBackground, setBarColor, barColor, setStripColor, stripColor, voiceSettings, setVoice, markBackedUp, backupOverdue, allPictoIds, allMediaIds, ownPictureId, isOwnPicture, recordingId,
+  setStripCount, fitCardsToGrid, setBackground, setBarColor, barColor, setStripColor, stripColor, voiceSettings, setVoice, markBackedUp, backupOverdue, allPictoIds, allMediaIds, ownPictureId, isOwnPicture, recordingId,
 } from "./model.js";
 import { makeChallenge, padPress } from "./gate.js";
 import { searchPictograms, fetchPictogram, imageUrl } from "./arasaac.js";
@@ -555,7 +555,7 @@ async function importBackup(api, file) {
   if (!confirm("Das aktuelle Buch wird ersetzt. Weiter?")) return false;
   for (const [id, dataUrl] of Object.entries(images)) await putImageDataUrl(restoreImageKey(id), dataUrl);
   await Promise.all(allPictoIds(book).map((id) => getImageUrl(id).catch(() => null)));
-  api.update(returnAll(book));
+  api.update(returnAll(fitCardsToGrid(book)));
   api.setPage(book.pages[0].id);
   return true;
 }

@@ -1,4 +1,4 @@
-import { DEFAULT_BACKGROUND, OLD_DEFAULT_BACKGROUNDS, PALETTE } from "./model.js";
+import { DEFAULT_BACKGROUND, OLD_DEFAULT_BACKGROUNDS, PALETTE, MIN_STRIPS, MAX_STRIPS, fitCardsToGrid } from "./model.js";
 
 // Loads the stored book. A failed read must never be mistaken for "nothing stored",
 // otherwise a new empty book would overwrite the real one.
@@ -26,6 +26,12 @@ export async function loadInitialBook(load, create) {
   if (book.settings && book.settings.palette !== PALETTE) {
     if (OLD_DEFAULT_BACKGROUNDS.includes(book.settings.background)) book.settings.background = DEFAULT_BACKGROUND;
     book.settings.palette = PALETTE;
+  }
+  // Square grid (as many places per strip as strips, 2-4 strips): move cards of older books.
+  if (book.settings && book.cards) {
+    const n = book.settings.stripCount;
+    book.settings.stripCount = Math.max(MIN_STRIPS, Math.min(MAX_STRIPS, Number.isInteger(n) ? n : MAX_STRIPS));
+    book = fitCardsToGrid(book);
   }
   return { book, fresh: false };
 }

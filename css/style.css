@@ -59,7 +59,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 
 #strips {
   display: flex;
-  justify-content: space-evenly;
+  /* Equal columns: each strip is centred in 1/N of the width, so wide cards never overlap. */
+  justify-content: space-around;
   align-items: stretch;
   padding: calc(var(--gap) + var(--toolbar-h, 0px)) calc(var(--gap) * 3) var(--gap);
   min-height: 0;

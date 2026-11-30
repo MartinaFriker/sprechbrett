@@ -2,7 +2,6 @@
 // All functions are pure: they never mutate the given book and return a new one.
 // A harmless no-op returns the very same book object so callers can detect it.
 
-export const SLOTS_PER_STRIP = 5;
 // Two to four strips, like the analogue boards; card sizes follow automatically.
 export const MIN_STRIPS = 2;
 export const MAX_STRIPS = 4;
@@ -105,7 +104,7 @@ export function returnAll(book) {
 function checkSlot(book, pageId, strip, slot) {
   if (!book.pages.some((p) => p.id === pageId)) throw new ModelError("Diese Seite gibt es nicht.");
   if (!Number.isInteger(strip) || strip < 0 || strip >= book.settings.stripCount ||
-      !Number.isInteger(slot) || slot < 0 || slot >= SLOTS_PER_STRIP) {
+      !Number.isInteger(slot) || slot < 0 || slot >= slotsPerStrip(book)) {
     throw new ModelError("Diesen Platz gibt es nicht.");
   }
 }
@@ -192,19 +191,73 @@ export function deletePage(book, pageId) {
   return b;
 }
 
+// The board is a square grid: as many places per strip as there are strips
+// (2 strips: 2 big cards each, 4 strips: 4 cards each).
+export function slotsPerStrip(book) {
+  return book.settings.stripCount;
+}
+
+// First free place on a page, strip by strip from the top.
+function freeSpot(book, pageId, n) {
+  for (let strip = 0; strip < n; strip++) {
+    for (let slot = 0; slot < n; slot++) {
+      if (!cardAt(book, pageId, strip, slot)) return { strip, slot };
+    }
+  }
+  return null;
+}
+
+// Move cards whose place is outside the grid (b is a mutable copy). Without room on
+// their page they go to a new page after it (allowNewPages) or the change is refused.
+function relocate(b, allowNewPages) {
+  const n = slotsPerStrip(b);
+  const outside = Object.values(b.cards)
+    .filter((c) => c.strip >= n || c.slot >= n)
+    .sort((x, y) => x.strip - y.strip || x.slot - y.slot);
+  const overflow = {}; // page id → page that takes its extra cards
+  for (const card of outside) {
+    const { strip: oldStrip, slot: oldSlot } = card;
+    card.strip = -1; // free the old place while searching
+    let pageId = card.pageId;
+    let spot = freeSpot(b, pageId, n);
+    if (!spot && allowNewPages) {
+      pageId = overflow[card.pageId];
+      spot = pageId ? freeSpot(b, pageId, n) : null;
+      if (!spot && b.pages.length < MAX_PAGES) {
+        const home = b.pages.findIndex((p) => p.id === card.pageId);
+        const count = Object.values(overflow).filter((id) => id).length;
+        const page = { id: newId(), name: `${b.pages[home].name} (${count + 2})`, iconPictoId: null };
+        b.pages.splice(home + 1 + count, 0, page);
+        overflow[card.pageId] = pageId = page.id;
+        spot = { strip: 0, slot: 0 };
+      }
+    }
+    if (!spot) {
+      if (allowNewPages) { card.strip = oldStrip; card.slot = oldSlot; continue; } // no room at all: leave it
+      const name = b.pages.find((p) => p.id === card.pageId)?.name ?? "";
+      throw new ModelError(`Auf der Seite „${name}“ hat es nicht genug Platz für alle Karten. Bitte zuerst Karten löschen oder auf eine andere Seite verschieben.`);
+    }
+    card.pageId = pageId;
+    card.strip = spot.strip;
+    card.slot = spot.slot;
+  }
+}
+
+// Books from before the square grid (5 places per strip) or with too many strips.
+export function fitCardsToGrid(book) {
+  const n = slotsPerStrip(book);
+  if (!Object.values(book.cards).some((c) => c.strip >= n || c.slot >= n)) return book;
+  const b = clone(book);
+  relocate(b, true);
+  return b;
+}
+
 export function setStripCount(book, n) {
   const count = Math.max(MIN_STRIPS, Math.min(MAX_STRIPS, Math.round(n)));
   if (count === book.settings.stripCount) return book;
-  // Refuse to drop strips that still hold cards; report the first one (1-based).
-  const blocked = Object.values(book.cards)
-    .filter((c) => c.strip >= count)
-    .map((c) => c.strip);
-  if (blocked.length) {
-    const strip = Math.min(...blocked) + 1;
-    throw new ModelError(`Streifen ${strip} ist nicht leer. Bitte zuerst die Karten dort löschen oder verschieben.`);
-  }
   const b = clone(book);
   b.settings.stripCount = count;
+  relocate(b, false);
   return b;
 }
 

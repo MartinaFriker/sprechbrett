@@ -5,7 +5,7 @@ import {
   createBook, cardAt, isOnBoard, takeToSentence, moveInSentence,
   returnCard, returnAll, addCard, updateCard, moveCard, deleteCard,
   addPage, renamePage, movePage, deletePage,
-  setStripCount, setBackground, markBackedUp, backupOverdue, allPictoIds,
+  setStripCount, setBackground, markBackedUp, backupOverdue, allPictoIds, slotsPerStrip, fitCardsToGrid,
 } from "../js/model.js";
 
 // Helper: a book with `n` cards on the first page, filling strips top to bottom.
@@ -14,7 +14,7 @@ function bookWithCards(n) {
   const pageId = book.pages[0].id;
   const ids = [];
   for (let i = 0; i < n; i++) {
-    const r = addCard(book, { pageId, strip: Math.floor(i / 5), slot: i % 5, word: "W" + i, pictoId: 100 + i });
+    const r = addCard(book, { pageId, strip: Math.floor(i / 4), slot: i % 4, word: "W" + i, pictoId: 100 + i });
     book = r.book;
     ids.push(r.cardId);
   }
@@ -85,7 +85,7 @@ test("addCard rejects occupied or out-of-range slots", () => {
   const { book, pageId } = bookWithCards(1);
   const card = { pageId, word: "x", pictoId: 1 };
   assert.throws(() => addCard(book, { ...card, strip: 0, slot: 0 }), ModelError);
-  assert.throws(() => addCard(book, { ...card, strip: 0, slot: 5 }), ModelError);
+  assert.throws(() => addCard(book, { ...card, strip: 0, slot: 4 }), ModelError);
   assert.throws(() => addCard(book, { ...card, strip: 4, slot: 0 }), ModelError);
 });
 
@@ -145,16 +145,48 @@ test("movePage reorders pages", () => {
   assert.deepEqual(movePage(book, 2, 0).pages.map((p) => p.name), ["C", "Seite 1", "B"]);
 });
 
-test("setStripCount refuses to drop a strip with cards, clamps range", () => {
+test("setStripCount clamps to 2-4 and keeps as many places per strip as strips", () => {
   const book = createBook();
-  const withCard = addCard(book, { pageId: book.pages[0].id, strip: 3, slot: 0, word: "x", pictoId: 1 }).book;
-  assert.throws(() => setStripCount(withCard, 2), {
-    name: "ModelError",
-    message: "Streifen 4 ist nicht leer. Bitte zuerst die Karten dort löschen oder verschieben.",
-  });
-  assert.equal(setStripCount(book, 2).settings.stripCount, 2);
   assert.equal(setStripCount(book, 0).settings.stripCount, 2);
   assert.equal(setStripCount(book, 99).settings.stripCount, 4);
+  assert.equal(slotsPerStrip(setStripCount(book, 3)), 3);
+});
+
+test("setStripCount moves cards from dropped places to free places on the same page", () => {
+  const book = createBook();
+  const pageId = book.pages[0].id;
+  const { book: b1, cardId } = addCard(book, { pageId, strip: 3, slot: 3, word: "x", pictoId: 1 });
+  const b2 = setStripCount(b1, 2);
+  const c = b2.cards[cardId];
+  assert.ok(c.strip < 2 && c.slot < 2, "card is on the smaller grid");
+});
+
+test("setStripCount refuses when the page has more cards than the smaller grid holds", () => {
+  const { book } = bookWithCards(5);
+  assert.throws(() => setStripCount(book, 2), {
+    name: "ModelError",
+    message: "Auf der Seite „Seite 1“ hat es nicht genug Platz für alle Karten. Bitte zuerst Karten löschen oder auf eine andere Seite verschieben.",
+  });
+});
+
+test("fitCardsToGrid moves cards of an old 5-place book; overflow goes to a new page", () => {
+  let book = createBook();
+  const pageId = book.pages[0].id;
+  // Old books had 5 places per strip: 20 cards on 4 strips.
+  for (let i = 0; i < 20; i++) {
+    book.cards["c" + i] = { id: "c" + i, word: "W" + i, pictoId: i, audioId: null, pageId, strip: Math.floor(i / 5), slot: i % 5 };
+  }
+  const fitted = fitCardsToGrid(book);
+  const cards = Object.values(fitted.cards);
+  assert.equal(cards.length, 20);
+  assert.ok(cards.every((c) => c.strip < 4 && c.slot < 4), "every card is on the 4x4 grid");
+  assert.equal(cards.filter((c) => c.pageId === pageId).length, 16);
+  assert.equal(fitted.pages.length, 2);
+  assert.equal(fitted.pages[1].name, "Seite 1 (2)");
+  // Cards already on the grid keep their place.
+  assert.deepEqual([fitted.cards.c0.strip, fitted.cards.c0.slot], [0, 0]);
+  // Nothing to do → same book.
+  assert.equal(fitCardsToGrid(fitted), fitted);
 });
 
 test("setBackground changes the colour", () => {
