@@ -191,16 +191,22 @@ export function deletePage(book, pageId) {
   return b;
 }
 
-// The board is a square grid: as many places per strip as there are strips
-// (2 strips: 2 big cards each, 4 strips: 4 cards each).
+// Places per strip for each strip count: few, big cards (2 strips: 2, 3 strips: 2, 4 strips: 3).
+const SLOTS = { 2: 2, 3: 2, 4: 3 };
+
 export function slotsPerStrip(book) {
-  return book.settings.stripCount;
+  return SLOTS[book.settings.stripCount] ?? SLOTS[MAX_STRIPS];
+}
+
+// True when a card's place is outside the board's strips and places.
+function outsideGrid(book, c) {
+  return c.strip >= book.settings.stripCount || c.slot >= slotsPerStrip(book);
 }
 
 // First free place on a page, strip by strip from the top.
-function freeSpot(book, pageId, n) {
-  for (let strip = 0; strip < n; strip++) {
-    for (let slot = 0; slot < n; slot++) {
+function freeSpot(book, pageId) {
+  for (let strip = 0; strip < book.settings.stripCount; strip++) {
+    for (let slot = 0; slot < slotsPerStrip(book); slot++) {
       if (!cardAt(book, pageId, strip, slot)) return { strip, slot };
     }
   }
@@ -210,19 +216,18 @@ function freeSpot(book, pageId, n) {
 // Move cards whose place is outside the grid (b is a mutable copy). Without room on
 // their page they go to a new page after it (allowNewPages) or the change is refused.
 function relocate(b, allowNewPages) {
-  const n = slotsPerStrip(b);
   const outside = Object.values(b.cards)
-    .filter((c) => c.strip >= n || c.slot >= n)
+    .filter((c) => outsideGrid(b, c))
     .sort((x, y) => x.strip - y.strip || x.slot - y.slot);
   const overflow = {}; // page id → page that takes its extra cards
   for (const card of outside) {
     const { strip: oldStrip, slot: oldSlot } = card;
     card.strip = -1; // free the old place while searching
     let pageId = card.pageId;
-    let spot = freeSpot(b, pageId, n);
+    let spot = freeSpot(b, pageId);
     if (!spot && allowNewPages) {
       pageId = overflow[card.pageId];
-      spot = pageId ? freeSpot(b, pageId, n) : null;
+      spot = pageId ? freeSpot(b, pageId) : null;
       if (!spot && b.pages.length < MAX_PAGES) {
         const home = b.pages.findIndex((p) => p.id === card.pageId);
         const count = Object.values(overflow).filter((id) => id).length;
@@ -245,8 +250,7 @@ function relocate(b, allowNewPages) {
 
 // Books from before the square grid (5 places per strip) or with too many strips.
 export function fitCardsToGrid(book) {
-  const n = slotsPerStrip(book);
-  if (!Object.values(book.cards).some((c) => c.strip >= n || c.slot >= n)) return book;
+  if (!Object.values(book.cards).some((c) => outsideGrid(book, c))) return book;
   const b = clone(book);
   relocate(b, true);
   return b;

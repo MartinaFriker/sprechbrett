@@ -1,12 +1,12 @@
-// Card sizes: as many cards per strip as strips, and SENTENCE_MAX cards in the sentence bar.
+// Card sizes: `slots` cards per strip (one row each), and SENTENCE_MAX cards in the sentence bar.
 
 import { SENTENCE_MAX } from "./model.js";
 
 // Board cards use the free room between the strips: up to this many times as wide as high.
 export const CARD_ASPECT = 1.4;
 
-export function cardSizes({ width, height, strips, toolbar = 0, gap = 8, barPad = 12, tabsW = 132 }) {
-  const rows = strips;
+export function cardSizes({ width, height, strips, slots, toolbar = 0, gap = 8, barPad = 12, tabsW = 132 }) {
+  const rows = slots;
   // Sentence bar: bar padding, two bar gaps, two round buttons (one card + 2 gaps each),
   // the strip's own padding and the gaps between its 8 cards.
   const fixed = 4 * barPad + 2 * 2 * gap + 2 * 2 * gap + 2 * gap + (SENTENCE_MAX - 1) * gap;

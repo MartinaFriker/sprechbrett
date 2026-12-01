@@ -14,7 +14,7 @@ function bookWithCards(n) {
   const pageId = book.pages[0].id;
   const ids = [];
   for (let i = 0; i < n; i++) {
-    const r = addCard(book, { pageId, strip: Math.floor(i / 4), slot: i % 4, word: "W" + i, pictoId: 100 + i });
+    const r = addCard(book, { pageId, strip: Math.floor(i / 3), slot: i % 3, word: "W" + i, pictoId: 100 + i });
     book = r.book;
     ids.push(r.cardId);
   }
@@ -85,7 +85,7 @@ test("addCard rejects occupied or out-of-range slots", () => {
   const { book, pageId } = bookWithCards(1);
   const card = { pageId, word: "x", pictoId: 1 };
   assert.throws(() => addCard(book, { ...card, strip: 0, slot: 0 }), ModelError);
-  assert.throws(() => addCard(book, { ...card, strip: 0, slot: 4 }), ModelError);
+  assert.throws(() => addCard(book, { ...card, strip: 0, slot: 3 }), ModelError);
   assert.throws(() => addCard(book, { ...card, strip: 4, slot: 0 }), ModelError);
 });
 
@@ -101,8 +101,8 @@ test("moveCard onto an occupied slot swaps homes", () => {
   const b2 = moveCard(book, ids[0], 0, 1);
   assert.equal(cardAt(b2, pageId, 0, 1).id, ids[0]);
   assert.equal(cardAt(b2, pageId, 0, 0).id, ids[1]);
-  const b3 = moveCard(b2, ids[0], 2, 3);
-  assert.equal(cardAt(b3, pageId, 2, 3).id, ids[0]);
+  const b3 = moveCard(b2, ids[0], 2, 2);
+  assert.equal(cardAt(b3, pageId, 2, 2).id, ids[0]);
   assert.equal(cardAt(b3, pageId, 0, 1), null);
 });
 
@@ -145,17 +145,19 @@ test("movePage reorders pages", () => {
   assert.deepEqual(movePage(book, 2, 0).pages.map((p) => p.name), ["C", "Seite 1", "B"]);
 });
 
-test("setStripCount clamps to 2-4 and keeps as many places per strip as strips", () => {
+test("setStripCount clamps to 2-4; places per strip: 2 strips → 2, 3 → 2, 4 → 3", () => {
   const book = createBook();
   assert.equal(setStripCount(book, 0).settings.stripCount, 2);
   assert.equal(setStripCount(book, 99).settings.stripCount, 4);
-  assert.equal(slotsPerStrip(setStripCount(book, 3)), 3);
+  assert.equal(slotsPerStrip(setStripCount(book, 2)), 2);
+  assert.equal(slotsPerStrip(setStripCount(book, 3)), 2);
+  assert.equal(slotsPerStrip(book), 3);
 });
 
 test("setStripCount moves cards from dropped places to free places on the same page", () => {
   const book = createBook();
   const pageId = book.pages[0].id;
-  const { book: b1, cardId } = addCard(book, { pageId, strip: 3, slot: 3, word: "x", pictoId: 1 });
+  const { book: b1, cardId } = addCard(book, { pageId, strip: 3, slot: 2, word: "x", pictoId: 1 });
   const b2 = setStripCount(b1, 2);
   const c = b2.cards[cardId];
   assert.ok(c.strip < 2 && c.slot < 2, "card is on the smaller grid");
@@ -179,8 +181,8 @@ test("fitCardsToGrid moves cards of an old 5-place book; overflow goes to a new 
   const fitted = fitCardsToGrid(book);
   const cards = Object.values(fitted.cards);
   assert.equal(cards.length, 20);
-  assert.ok(cards.every((c) => c.strip < 4 && c.slot < 4), "every card is on the 4x4 grid");
-  assert.equal(cards.filter((c) => c.pageId === pageId).length, 16);
+  assert.ok(cards.every((c) => c.strip < 4 && c.slot < 3), "every card is on the 4x3 grid");
+  assert.equal(cards.filter((c) => c.pageId === pageId).length, 12);
   assert.equal(fitted.pages.length, 2);
   assert.equal(fitted.pages[1].name, "Seite 1 (2)");
   // Cards already on the grid keep their place.

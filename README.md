@@ -3,7 +3,7 @@
 Ein digitales Kommunikationsbrett mit Bildkarten für das iPad, nach dem Vorbild
 eines analogen Bildkarten-Kommunikationsbuchs.
 
-- **Oben (gelb, Farbe wählbar):** schmale senkrechte Klettstreifen (weiss oder schwarz, wie der Satzstreifen unten) mit Bildkarten: 2 bis 4 Streifen mit gleich vielen Karten untereinander (2 Streifen: 2 grosse Karten je Streifen). Rechts am Rand
+- **Oben (gelb, Farbe wählbar):** schmale senkrechte Klettstreifen (weiss oder schwarz, wie der Satzstreifen unten) mit Bildkarten: 2 bis 4 Streifen mit grossen Karten untereinander (2 oder 3 Streifen: 2 Karten je Streifen, 4 Streifen: 3 Karten). Rechts am Rand
   sind Register-Reiter, über die man zwischen den Seiten blättert.
 - **Unten (blau, Farbe wählbar):** der Satzstreifen. Das Kind zieht Karten hierher oder
   tippt sie an. Die Taste links (Mund mit Sprechblase) liest den Satz von

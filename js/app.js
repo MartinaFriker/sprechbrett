@@ -1,6 +1,6 @@
 // Entry point: loads the book, keeps app state, saves changes and re-renders.
 
-import { createBook, allPictoIds } from "./model.js";
+import { createBook, allPictoIds, slotsPerStrip } from "./model.js";
 import { loadBook, saveBook, getImageUrl, requestPersistence } from "./store.js";
 import { renderBoard, attachBoardEvents, isDragging } from "./board.js";
 import { initParent, toast } from "./parent.js";
@@ -59,7 +59,7 @@ function layout() {
   const width = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const height = app.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const toolbar = state.mode === "parent" ? TOOLBAR_H : 0;
-  const { card, cardW, scard } = cardSizes({ width, height, strips: state.book.settings.stripCount, toolbar });
+  const { card, cardW, scard } = cardSizes({ width, height, strips: state.book.settings.stripCount, slots: slotsPerStrip(state.book), toolbar });
   const root = document.documentElement.style;
   root.setProperty("--card", card + "px");
   root.setProperty("--card-w", cardW + "px");
