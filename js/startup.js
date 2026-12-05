@@ -1,4 +1,4 @@
-import { DEFAULT_BACKGROUND, OLD_DEFAULT_BACKGROUNDS, PALETTE, MIN_STRIPS, MAX_STRIPS, fitCardsToGrid } from "./model.js";
+import { DEFAULT_BACKGROUND, OLD_DEFAULT_BACKGROUNDS, PALETTE, MIN_STRIPS, MAX_STRIPS, fitCardsToGrid, SENTENCE_MAX } from "./model.js";
 
 // Loads the stored book. A failed read must never be mistaken for "nothing stored",
 // otherwise a new empty book would overwrite the real one.
@@ -20,7 +20,8 @@ export async function loadInitialBook(load, create) {
   }
   if (!book) return { book: create(), fresh: true };
   // Drop sentence entries whose card no longer exists (e.g. from an old or edited file).
-  if (Array.isArray(book.sentence)) book.sentence = book.sentence.filter((id) => id in (book.cards ?? {}));
+  // Older books allowed 8 cards in the sentence: keep the first SENTENCE_MAX, the rest go back to the board.
+  if (Array.isArray(book.sentence)) book.sentence = book.sentence.filter((id) => id in (book.cards ?? {})).slice(0, SENTENCE_MAX);
   else book.sentence = [];
   // Once per book: an earlier default colour becomes the current yellow; own colours stay.
   if (book.settings && book.settings.palette !== PALETTE) {

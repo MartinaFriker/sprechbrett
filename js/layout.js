@@ -5,20 +5,24 @@ import { SENTENCE_MAX } from "./model.js";
 // Board cards use the free room between the strips: up to this many times as wide as high.
 export const CARD_ASPECT = 1.4;
 
-export function cardSizes({ width, height, strips, slots, toolbar = 0, gap = 8, barPad = 12, tabsW = 132 }) {
+// The sentence bar takes about this share of the screen height.
+const SENTENCE_SHARE = 0.22;
+
+export function cardSizes({ width, height, strips, slots, toolbar = 0, gap = 8, barPad = 12, barPadV = 6, stripPad = 3, tabsW = 132 }) {
   const rows = slots;
-  // Sentence bar: bar padding, two bar gaps, two round buttons (one card + 2 gaps each),
-  // the strip's own padding and the gaps between its 8 cards.
-  const fixed = 4 * barPad + 2 * 2 * gap + 2 * 2 * gap + 2 * gap + (SENTENCE_MAX - 1) * gap;
+  // Sentence bar: horizontal bar padding, two bar gaps, two round buttons (one card + strip
+  // padding each), the strip's own side padding and the gaps between its cards.
+  const fixed = 4 * barPad + 2 * 2 * gap + 2 * 2 * stripPad + 2 * gap + (SENTENCE_MAX - 1) * gap;
   const scardByWidth = Math.floor((width - fixed) / (SENTENCE_MAX + 2));
+  const barInner = Math.floor(height * SENTENCE_SHARE) - 2 * stripPad - 2 * barPadV;
+  const scard = Math.min(scardByWidth, barInner);
   // Width: every strip must fit beside the tab column.
   const byWidth = (width - tabsW - 6 * gap) / strips - 3 * gap;
   // Height: board padding, the rows of cards with gaps around them, then the sentence bar.
-  const bar = scardByWidth + 2 * gap + 2 * barPad;
+  const bar = scard + 2 * stripPad + 2 * barPadV;
   const byHeight = (height - toolbar - 2 * gap - (rows + 1) * gap - bar) / rows;
   const card = Math.floor(Math.min(byHeight, byWidth));
   const cardW = Math.floor(Math.min(card * CARD_ASPECT, byWidth));
-  const scard = Math.min(scardByWidth, card);
   return { card, cardW, scard };
 }
 

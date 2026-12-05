@@ -21,6 +21,12 @@ test("a failed read is reported and never replaced by a new book", async () => {
   assert.equal(created, false);
 });
 
+test("a sentence longer than 4 cards keeps the first 4; the rest go back to the board", async () => {
+  const cards = Object.fromEntries(["a", "b", "c", "d", "e", "f"].map((id) => [id, { id }]));
+  const stored = { pages: [{ id: "p" }], cards, sentence: ["a", "b", "c", "d", "e", "f"] };
+  assert.deepEqual((await loadInitialBook(async () => stored, () => null)).book.sentence, ["a", "b", "c", "d"]);
+});
+
 test("sentence entries without a card are dropped on load", async () => {
   const stored = { pages: [{ id: "p" }], cards: { a: { id: "a" } }, sentence: ["a", "gone"] };
   assert.deepEqual((await loadInitialBook(async () => stored, () => null)).book.sentence, ["a"]);

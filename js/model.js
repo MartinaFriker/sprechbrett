@@ -6,7 +6,7 @@
 export const MIN_STRIPS = 2;
 export const MAX_STRIPS = 4;
 export const MAX_PAGES = 10;
-export const SENTENCE_MAX = 8;
+export const SENTENCE_MAX = 4;
 // Colours of new books: yellow board and blue sentence bar (the analogue PECS folder is orange and violet).
 export const DEFAULT_BACKGROUND = "#FBCF3A";
 export const DEFAULT_BAR = "#3D7CC9";

@@ -56,6 +56,10 @@ test("takeToSentence of a card already in the sentence is a no-op", () => {
   assert.equal(takeToSentence(b2, ids[0]), b2);
 });
 
+test("the sentence holds at most 4 cards", () => {
+  assert.equal(SENTENCE_MAX, 4);
+});
+
 test("takeToSentence refuses a card when the sentence is full", () => {
   let { book, ids } = bookWithCards(SENTENCE_MAX + 1);
   for (let i = 0; i < SENTENCE_MAX; i++) book = takeToSentence(book, ids[i]);
